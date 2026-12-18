@@ -22,8 +22,8 @@ button.z{background:#fff;color:#222;border:2px solid #777}
 <body>
 <header><h1>Persönliche Links für die Fischereiaufseher</h1></header>
 <main>
-<p>Ein Name pro Zeile, so wie er in der Mail stehen soll (z. B. „Max Mustermann“).</p>
-<textarea id="namen" placeholder="Max Mustermann&#10;Erika Beispiel"></textarea>
+<p>Ein Aufseher pro Zeile: Name und Prüfernummer, getrennt durch ein Semikolon (z. B. „Max Mustermann; 12345“). Aus einer Excel-Tabelle kannst du zwei Spalten direkt einfügen.</p>
+<textarea id="namen" placeholder="Max Mustermann; 12345&#10;Erika Beispiel; 23456"></textarea>
 <p class="klein" style="margin-top:16px">Adresse der Kontroll-Seite (nur nötig, wenn diese Seite nicht direkt bei GitHub geöffnet ist):</p>
 <input type="text" id="adresse" placeholder="https://…/index.html" style="width:100%;font:inherit;padding:12px;border:2px solid #777;border-radius:8px">
 <button id="go">Links erzeugen</button>
@@ -45,12 +45,12 @@ $("go").onclick = () => {
     else if(/^https?:/.test(location.protocol)){ base = new URL("index.html", location.href).href; }
   }catch(e){ base = ""; }
   if(!base){ $("out").textContent = "Bitte trage oben die Internetadresse deiner Kontroll-Seite ein (die Adresse von index.html bei GitHub)."; return; }
-  const namen = $("namen").value.split("\n").map(n=>n.trim()).filter(Boolean);
+  const namen = $("namen").value.split("\n").map(z=>z.trim()).filter(Boolean).map(z=>{ const t=z.split(/[;\t]/).map(x=>x.trim()); return {n:t[0], nr:t[1]||""}; });
   const out = $("out"); out.innerHTML = "";
-  namen.forEach(n => {
-    const link = base + "?name=" + encodeURIComponent(n);
+  namen.forEach(({n, nr}) => {
+    const link = base + "?name=" + encodeURIComponent(n) + (nr ? "&nr=" + encodeURIComponent(nr) : "");
     const z = document.createElement("div"); z.className = "zeile";
-    const b = document.createElement("b"); b.textContent = n;
+    const b = document.createElement("b"); b.textContent = n + (nr ? " – Prüfernummer " + nr : " – ohne Prüfernummer (wird beim ersten Start abgefragt)");
     const l = document.createElement("span"); l.textContent = link;
     const k = document.createElement("button"); k.textContent = "Link kopieren"; k.onclick = () => kopiere(link, k);
     const w = document.createElement("button"); w.className = "z"; w.textContent = "Per WhatsApp senden";
