@@ -40,6 +40,20 @@ button.zweit{background:#fff;color:var(--text);border:2px solid #777}
 fieldset{border:2px solid var(--rand);border-radius:10px;margin:14px 0;padding:6px 14px}
 legend{font-weight:700;padding:0 6px}
 .klein{font-size:.8rem;color:#555}
+#sigov,#bildov{position:fixed;inset:0;background:#fff;z-index:50}
+#sigin{position:absolute;top:0;left:0;width:100vw;height:100vh;display:flex;flex-direction:column;padding:10px;box-sizing:border-box;gap:8px}
+#sigov.rot #sigin{width:100vh;height:100vw;left:100vw;transform-origin:0 0;transform:rotate(90deg)}
+.sigtop{flex:none}
+#sigwrap{flex:1;min-height:0;display:flex;align-items:center;justify-content:center}
+#sigcv{border:2px solid #777;border-radius:8px;touch-action:none;background:#fff}
+.sigbtn{flex:none;display:flex;gap:10px}.sigbtn button{margin-top:0;padding:12px;min-height:52px}
+#hinw{position:fixed;inset:0;background:rgba(0,0,0,.55);z-index:100;align-items:center;justify-content:center;padding:20px}
+.hb{background:#fff;border-radius:14px;padding:22px;max-width:420px;width:100%;box-shadow:0 8px 30px rgba(0,0,0,.35)}
+.hb h2{margin:0 0 8px}.hb p{margin:0 0 6px}
+.fehl{outline:4px solid #d11;outline-offset:3px;border-radius:12px;background:#fff0f0}
+.fmsg{color:#b00020;font-weight:700;margin:8px 0 2px}
+a.knopf{display:block;text-align:center;text-decoration:none;font-weight:700;padding:20px;border-radius:10px;background:var(--gruen);color:#fff;margin-top:16px}
+#bildov{overflow:auto}.bi{padding:14px}.bi img{width:100%;border:1px solid #999}
 </style>
 </head>
 <body>
@@ -47,23 +61,30 @@ legend{font-weight:700;padding:0 6px}
 <main>
 <div class="demo" id="demo">Demo-Version: Alle Mails gehen an die Testadresse.</div>
 
-<!-- 1. Einverständnis beim ersten Start -->
+<!-- 1. Erster Start -->
 <section class="view" id="v-consent">
   <h2>Willkommen</h2>
   <div class="box">
-    <p>Mit diesem Tool bereitest du die Meldungen an die untere Fischereibehörde der Stadt Wuppertal vor. Die Fischereigenossenschaft Mittlere Wupper erhält eine Kopie.</p>
-    <p>Dein Name, das Los, die Zeiten und eventuelle Feststellungen stehen dabei in der Mail. Das Tool selbst speichert nichts auf einem Server, nur auf deinem Gerät. Angaben zu kontrollierten Personen und deine Unterschrift werden spätestens 24 Stunden nach dem Ende der Kontrolle von deinem Gerät gelöscht.</p>
-    <p class="klein">Platzhalter: Der endgültige Datenschutztext wird von der Genossenschaft festgelegt.</p>
+    <p>Mit diesem Tool bereitest du Kontroll- und Verstoßmeldungen an die untere Fischereibehörde der Stadt Wuppertal vor.</p>
+    <p>Es wurde privat entwickelt und ist kein offizielles Angebot der Stadt Wuppertal oder einer Fischereigenossenschaft. Der Entwickler übernimmt keine Gewähr für Richtigkeit, Vollständigkeit und Funktion. Bitte prüfe jede Meldung, bevor du sie absendest.</p>
+    <p>Deine Angaben bleiben auf deinem Gerät und gehen nur in die Mails, die du selbst absendest. Daten zu kontrollierten Personen und deine Unterschrift löscht das Tool spätestens 24 Stunden nach dem Ende der Kontrolle.</p>
   </div>
   <label class="chk"><input type="checkbox" id="c-ok"> Ich habe das gelesen und bin einverstanden.</label>
+  <p id="c-fehler" class="box warn" style="display:none">Dieser Link ist ungültig oder beschädigt. Bitte trage deine Angaben von Hand ein oder fordere einen neuen Link an.</p>
   <p id="c-hallo" style="display:none;font-size:1.2rem;font-weight:600"></p>
   <div id="c-namefeld">
-    <label>Dein Name</label>
+    <label for="c-name">Dein Name</label>
     <input type="text" id="c-name" autocomplete="name" placeholder="Vor- und Nachname">
   </div>
   <div id="c-nrfeld">
     <label for="c-nr">Deine Prüfernummer (von der Stadt zugewiesen)</label>
     <input type="text" id="c-nr" autocomplete="off">
+  </div>
+  <div id="c-adrfeld">
+    <label for="c-aa">Deine Anschrift</label>
+    <input type="text" id="c-aa" autocomplete="street-address" placeholder="Straße, Hausnummer, PLZ, Ort">
+    <label for="c-at">Deine Telefonnummer</label>
+    <input type="tel" id="c-at" autocomplete="tel">
   </div>
   <button id="c-go">Weiter</button>
 </section>
@@ -77,7 +98,7 @@ legend{font-weight:700;padding:0 6px}
   <button id="s-go">Kontrolle starten</button>
   <p class="klein">Beim Start der Kontrolle öffnet sich dein Mailprogramm mit einer vorgefertigten E-Mail an die untere Fischereibehörde der Stadt Wuppertal. Bitte sende sie dort ab.</p>
   <p class="klein">Los 0 (Bayer Pharma AG, Pestalozzistraße bis Brücke Stadion/Zoo): Kontrollieren und Betreten ist dort laut Gewässerkarte verboten.</p>
-  <p class="klein"><a href="#" id="s-name">Name ändern</a></p>
+  <p class="klein"><a href="#" id="s-name">Meine Angaben ändern</a></p>
 </section>
 
 <!-- 3. Läuft -->
@@ -110,8 +131,9 @@ legend{font-weight:700;padding:0 6px}
   <h2>Fast geschafft</h2>
   <div class="box warn">Dein Mailprogramm hat sich geöffnet. Bitte dort auf <b>Senden</b> tippen, sonst ist die Meldung nicht raus.</div>
   <div id="f-pdf" style="display:none">
-    <div class="box">Die Verstoßmeldung steht vollständig im Mailtext. Zusätzlich kannst du sie als PDF mit deiner Unterschrift teilen (freiwillig). Empfänger: <b id="f-adr"></b></div>
-    <button class="zweit" id="f-pdfbtn">PDF mit Unterschrift teilen (freiwillig)</button>
+    <div class="box">Die Verstoßmeldung steht vollständig im Mailtext. Zusätzlich kannst du den Meldebogen als Bild kopieren und in der Mail einfügen oder als PDF teilen (beides freiwillig). Empfänger: <b id="f-adr"></b></div>
+    <div id="f-bilder"></div>
+    <button class="zweit" id="f-pdfbtn">PDF teilen (freiwillig)</button>
     <button class="zweit" id="f-pdfsave">PDF nur speichern</button>
   </div>
   <button class="zweit" id="f-nochmal">Abschlussmail noch einmal öffnen</button>
@@ -121,9 +143,22 @@ legend{font-weight:700;padding:0 6px}
   <p class="klein" id="ver" style="text-align:center;margin-top:30px"></p>
 </main>
 
+<div id="hinw" style="display:none"><div class="hb"><h2 id="hinw-h"></h2><p id="hinw-t"></p><a id="hinw-a" class="knopf" style="display:none" target="_blank" rel="noopener"></a><button id="hinw-ok">OK</button></div></div>
+<div id="sigov" style="display:none"><div id="sigin">
+  <div class="sigtop"><b>Bitte unterschreiben</b> <span class="klein">(Handy quer halten)</span></div>
+  <div id="sigwrap"><canvas id="sigcv" width="600" height="200"></canvas></div>
+  <div class="sigbtn"><button class="zweit" id="sig-clear">Löschen</button><button class="zweit" id="sig-cancel">Abbrechen</button><button id="sig-ok">Fertig</button></div>
+</div></div>
+<div id="bildov" style="display:none"><div class="bi">
+  <p><b>Meldebogen als Bild</b><br><span class="klein">Halte das Bild gedrückt und wähle „Kopieren“ oder „Sichern“.</span></p>
+  <img id="bildimg" alt="Meldebogen">
+  <a id="bild-dl" class="knopf">Als Datei speichern</a><button id="bild-teilen">Bild teilen</button><button class="zweit" id="bild-zu">Schließen</button>
+</div></div>
+
 <script>
 /* ===== EINSTELLUNGEN – nur hier ändern ===== */
-const VERSION = "2026-12-19.2";   // bei jeder Änderung hochzählen
+const VERSION = "2026-12-19.6";   // bei jeder Änderung hochzählen
+const LINK_GEHEIMNIS = "94c03fee9e2ce1914325fa19";   // muss in links.html identisch sein; wer ihn ändert, macht alle alten Links ungültig
 const CONFIG = {
   EMPFAENGER: "DEINE-TESTADRESSE@example.de",  // später: fischereiaufsicht106@stadt.wuppertal.de (Funktionsadresse der Stadt Wuppertal)
   KOPIE:      "DEINE-TESTADRESSE@example.de",  // später: Adresse der Fischereigenossenschaft Mittlere Wupper (leer lassen = keine Kopie)
@@ -153,21 +188,26 @@ function streckeText(n){
   if(l.bis) return "bis "+l.bis+" (Anfang wird noch ergänzt)";
   return "Grenzen werden noch ergänzt";
 }
-/* Verstoßarten laut Muster-Meldebogen des Rheinischen Fischereiverbandes */
+/* Verstoßarten: Wortlaut aus dem Original-Meldebogen (Stand NOV 2025) */
 const ARTEN = [
-  {t:"Es konnte kein gültiger Fischereischein / Jugendfischereischein vorgelegt werden", p:"§§ 31, 32 LFischG"},
+  {t:"Es konnte kein gültiger Fischereischein / Jugendfischereischein vorgelegt werden", p:"§§ 31,32 LFischG"},
   {t:"Mit Jugendfischereischein ohne Begleitung eines Fischereischeininhabers angetroffen", p:"§ 32 LFischG"},
   {t:"Ohne gültigen Erlaubnisschein / außerhalb der Gewässerstrecke gefischt", p:"§§ 37, 38 LFischG, § 293 StGB"},
-  {t:"Mit folgenden Mitteln gefischt", p:"§ 39 LFischG", sub:["künstliches Licht","explodierende, betäubende oder giftige Mittel","verletzende Geräte"]},
-  {t:"Verbotswidriges Mitführen von fangfertigem Fischereigerät", p:"§ 49 LFischG"},
-  {t:"Fangbeschränkung nicht beachtet (Artenschutz, Schonzeit, Mindestmaß)", p:"§§ 1, 2, 3, 4 LFischO"},
+  {t:"Mit folgenden Mitteln gefischt", p:"§ 39 LFischG", sub:["künstliches Licht","explodierende, betäubende oder giftige mittel","verletzende Geräte"]},
+  {t:"Verbotswidriges Mitführen von fangfertigen Fischereigerät", p:"§ 49 LFischG"},
+  {t:"Fangbeschränkung nicht beachtet (Artenschutz, Schonzeit, Mindestmaß)", p:"§§ 1, 2, 3, 4 LFischO (Erläuterung siehe unten)"},
   {t:"Fischereischein und/oder Erlaubnisschein wurde nicht ausgehändigt", p:"§§ 31, 37 LFischG"},
-  {t:"Mehr als die erlaubte Anzahl von Handangeln oder Haken eingesetzt bzw. benutzt", p:"§ 293 StGB", zahl:true},
+  {t:"Mehr als die erlaubte Anzahl von {a} Handangeln oder Haken eingesetzt, bzw. benutzt wurden{b}", p:"§293 StGB", zahl:true},
   {t:"Vorzeigen von Fang, Fanggerät oder Fischbehälter verweigert", p:"§ 54 LFischG"},
   {t:"Anzünden und/oder Betreiben von Feuer im Landschaftsschutzgebiet", p:""},
   {t:"Köderfische entgegen § 7 LFischO oder lebende Köderfische verwendet", p:"§ 1 TSchG"},
   {t:"Unzulässiges Hältern in zu kleinem Setzkescher oder Hältern von Fischen in zu großer Dichte", p:"§ 1 TSchG"}
 ];
+function artZeile(a,sel){
+  let t=a.t; if(a.zahl) t=t.replace("{a}",(sel&&sel.a)||"__").replace("{b}",(sel&&sel.b)?" "+sel.b:"__");
+  if(a.sub) t+=" "+a.sub.map((x,j)=>((sel&&sel.s&&sel.s[j])?"[x] ":"[ ] ")+x).join(", ");
+  return t+(a.p?" "+a.p:"");
+}
 /* ===== Ende Einstellungen ===== */
 
 const KEY = "fgmw_kontrolle_v1";
@@ -175,13 +215,26 @@ let mem = {};
 function load(){ try{ return JSON.parse(localStorage.getItem(KEY)) || {}; }catch(e){ return mem; } }
 function save(s){ mem = s; try{ localStorage.setItem(KEY, JSON.stringify(s)); }catch(e){} }
 let S = load();
-let VONLINK = false, NRLINK = false;
-(function(){
-  const q=new URLSearchParams(location.search), p=q.get("name"), r=q.get("nr");
-  if(p&&p.trim()){ const n=p.trim().slice(0,80); VONLINK=true; if(S.name!==n){ S.name=n; S.ok=false; S.nr=""; } }
-  if(r&&r.trim()){ NRLINK=true; S.nr=r.trim().slice(0,40); }
+let VONLINK = false, NRLINK = false, ADMLINK = false, LINKFEHLER = false;
+const ub64u = s => Uint8Array.from(atob(s.replace(/-/g,"+").replace(/_/g,"/")), c => c.charCodeAt(0));
+async function entschluesseln(k){
+  const h = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(LINK_GEHEIMNIS));
+  const key = await crypto.subtle.importKey("raw", h, "AES-GCM", false, ["decrypt"]);
+  const b = ub64u(k), pt = await crypto.subtle.decrypt({name:"AES-GCM", iv:b.slice(0,12)}, key, b.slice(12));
+  return JSON.parse(new TextDecoder().decode(pt));
+}
+async function linkLesen(){
+  const q = new URLSearchParams(location.search), k = q.get("k"); let d = null;
+  if(k){ try{ d = await entschluesseln(k); }catch(e){ LINKFEHLER = true; } }
+  else if(q.get("name")){ d = {n:q.get("name"), nr:q.get("nr")||""}; }
+  if(d && d.n){
+    const n = String(d.n).trim().slice(0,80); VONLINK = true;
+    if(S.name !== n){ S.name = n; S.ok = false; S.nr = ""; delete S.profil; }
+  }
+  if(d && d.nr){ NRLINK = true; S.nr = String(d.nr).trim().slice(0,40); }
+  if(d && d.aa && d.at){ ADMLINK = true; S.profil = {aa:String(d.aa).trim().slice(0,200), at:String(d.at).trim().slice(0,40)}; }
   save(S);
-})();
+}
 const $ = id => document.getElementById(id);
 function show(id){ document.querySelectorAll(".view").forEach(v=>v.classList.remove("on")); $(id).classList.add("on"); window.scrollTo(0,0); }
 function fmt(iso){ return new Date(iso).toLocaleString("de-DE",{day:"2-digit",month:"2-digit",year:"numeric",hour:"2-digit",minute:"2-digit"})+" Uhr"; }
@@ -192,7 +245,7 @@ function mail(betreff, text){
 }
 function kopieren(betreff, text){
   const voll = "An: "+CONFIG.EMPFAENGER+"\nCC: "+CONFIG.KOPIE+"\nBetreff: "+betreff+"\n\n"+text;
-  const fertig = ()=>alert("Der Mailtext ist kopiert. Öffne dein Mailprogramm, füge den Text ein und sende ihn an die Adresse, die oben im Text steht.");
+  const fertig = ()=>hinweis("Der Mailtext ist kopiert. Öffne dein Mailprogramm, füge den Text ein und sende ihn an die Adresse, die oben im Text steht.");
   const fb = t=>{ const a=document.createElement("textarea"); a.value=t; document.body.appendChild(a); a.select(); try{ document.execCommand("copy"); fertig(); }catch(e){ prompt("Bitte den Text selbst kopieren:", t); } a.remove(); };
   if(navigator.clipboard && navigator.clipboard.writeText){ navigator.clipboard.writeText(voll).then(fertig, ()=>fb(voll)); } else { fb(voll); }
 }
@@ -209,25 +262,25 @@ function endMail(k){
     "\nPrüfung mit digitaler Kontroll-App: "+(e.app?"Ja":"Nein (Sichtkontrolle)")+"\n\n";
   if(!e.verstoss){ t += "Verstöße: Keine\nEs wurden keine Verstöße oder Auffälligkeiten festgestellt.\n"; }
   else{
-    const d=x=>x||"-", ad=e.adm||{}, N=e.personen.length, ez=new Date(e.zeit), heute=ez.toLocaleDateString("de-DE");
+    const d=x=>x||"-", ad=S.profil||{}, N=e.personen.length, heute=new Date(e.zeit).toLocaleDateString("de-DE");
     const kx=(v,w)=>(v===w?"[x] ":"[ ] ")+w, LN="========================================";
-    t += "Verstöße: Ja ("+N+(N>1?" Personen":" Person")+")\nDer Meldebogen steht vollständig in diesem Mailtext."+(e.sig?" Eine PDF-Fassung mit handschriftlicher Unterschrift liegt vor und kann auf Anfrage nachgereicht werden.":"")+"\n";
+    t += "Verstöße: Ja ("+N+(N>1?" Personen":" Person")+")\nDer Meldebogen steht vollständig in diesem Mailtext."+(e.signiert?" Eine PDF-Fassung mit handschriftlicher Unterschrift liegt vor und kann auf Anfrage nachgereicht werden.":"")+"\n";
     e.personen.forEach((P,idx)=>{
       const F=P.F; let tat=["-","-","-"];
       if(F.datum){ const dt=new Date(F.datum+"T"+(F.zeit||"00:00")); tat=[dt.toLocaleDateString("de-DE",{weekday:"long"}), dt.toLocaleDateString("de-DE"), F.zeit?F.zeit+" Uhr":"-"]; }
-      t += "\n"+LN+"\nMELDEBOGEN – VERSTOSS GEGEN FISCHEREILICHE VORSCHRIFTEN"+(N>1?"\nPerson "+(idx+1)+" von "+N:"")+"\n(Aufbau nach Muster-Meldebogen des Rheinischen Fischereiverbandes)\n"+LN+"\n\n"+
-        "FISCHEREIAUFSEHER\nName des amtl. verpflichteten Fischereiaufsehers: "+S.name+"\nAusweis-Nr. (Prüfernummer): "+d(S.nr)+"\nOrt, Datum: "+heute+"\nAnschrift: "+d(ad.aa)+"\nTelefon: "+d(ad.at)+"\n\n"+
+      t += "\n"+LN+"\nMELDEBOGEN"+(N>1?" – Person "+(idx+1)+" von "+N:"")+"\n(Aufbau und Wortlaut nach dem Muster-Meldebogen, Stand NOV 2025)\n"+LN+"\n\n"+
+        "Name des amtl. verpflichteten Fischereiaufsehers: "+S.name+"\nAusweis-Nr. (Prüfernummer): "+d(S.nr)+"\nOrt, Datum: "+heute+"\nAnschrift: "+d(ad.aa)+"\nTelefon: "+d(ad.at)+"\n\n"+
         "In Wahrnehmung meiner Tätigkeit wurde folgender Verstoß gegen fischereiliche Vorschriften festgestellt:\n\n"+
-        "BESCHULDIGT WIRD\nName, Vorname: "+d(F.person)+"\nGeburtsdatum: "+(F.geb?new Date(F.geb).toLocaleDateString("de-DE"):"-")+"\nAnschrift: "+d(F.anschrift)+
-        "\nAusweisdokument: "+d(F.adoc)+(F.ausweis?", Nr. "+F.ausweis:"")+"\nFischereischeinnummer, ausstellende Behörde: "+d(F.schein)+"\nPolizei hinzugezogen: "+(P.polizei?"Ja":"Nein")+"\n\n"+
-        "GEWÄSSER\nGewässername, Abschnitt: Wupper, Los "+S.aktiv.los+" ("+streckeText(S.aktiv.los)+")\nGenaue Ortsangabe: "+d(F.ort)+"\n\n"+
-        "TATZEIT\nWochentag: "+tat[0]+"\nDatum: "+tat[1]+"\nUhrzeit: "+tat[2]+"\n\n"+
-        "ES WURDEN NACHFOLGEND GEKENNZEICHNETE VERSTÖSSE FESTGESTELLT\n"+ARTEN.map((a,i)=>P.chk[i]?"[x] "+P.chk[i]:"[ ] "+a.t+(a.p?" "+a.p:"")).join("\n")+
+        "Beschuldigt wird:\nName, Vorname: "+d(F.person)+"\nGeburtsdatum: "+(F.geb?new Date(F.geb).toLocaleDateString("de-DE"):"-")+"\nAnschrift (Straße, Hausnummer, PLZ, Ort): "+d(F.anschrift)+
+        "\nAusweisdokument (Art, Nummer): "+d(F.adoc)+(F.ausweis?", Nr. "+F.ausweis:"")+"\nFischereischeinnummer, ausstellende Behörde: "+d(F.schein)+"\nPolizei hinzugezogen: "+(P.polizei?"Ja":"Nein")+"\n\n"+
+        "Gewässer:\nGewässername, Abschnitt (genaue Ortsangabe): Wupper, Los "+S.aktiv.los+" ("+streckeText(S.aktiv.los)+")"+(F.ort?" – "+F.ort:"")+"\n\n"+
+        "Tatzeit:\nWochentag: "+tat[0]+"\nDatum: "+tat[1]+"\nUhrzeit: "+tat[2]+"\n\n"+
+        "Es wurden nachfolgend gekennzeichnete Verstöße festgestellt:\n"+ARTEN.map((a,i)=>(P.sel[i]?"[x] ":"[ ] ")+artZeile(a,P.sel[i])).join("\n")+
         "\n"+(P.andere?"[x] ":"[ ] ")+"Andere bzw. weitere Ordnungswidrigkeiten und/oder Erläuterungen zu den Verstößen: "+d(F.bem)+"\n\n"+
-        "KÖDER IM WASSER (aktives Angeln): "+kx(F.koeder,"Ja")+"   "+kx(F.koeder,"Nein")+(F["koeder-t"]?"\n   Wenn ja: Menge, Montage, Beköderung: "+F["koeder-t"]:"")+"\n"+
-        "FISCHE GEFANGEN: "+kx(F.fische,"Ja")+"   "+kx(F.fische,"Nein")+(F["fische-t"]?"\n   Wenn ja: Menge, Art, Maße: "+F["fische-t"]:"")+"\n"+
-        "ZEUGEN: "+d(F.zeugen)+"\n\n"+
-        "UNTERSCHRIFT FISCHEREIAUFSEHER\n"+S.name+", Prüfernummer "+d(S.nr)+", "+heute+(e.sig?"\n(Handschriftliche Unterschrift: siehe PDF-Fassung)":"")+"\n"+LN+"\n";
+        "Köder im Wasser: (aktives Angeln) "+kx(F.koeder,"Ja")+"   "+kx(F.koeder,"Nein")+(F["koeder-t"]?"\nWenn ja: Menge, Montage, Beköderung: "+F["koeder-t"]:"")+"\n"+
+        "Fische gefangen: "+kx(F.fische,"Ja")+"   "+kx(F.fische,"Nein")+(F["fische-t"]?"\nWenn ja: Menge, Art, Maße: "+F["fische-t"]:"")+"\n"+
+        "Zeugen: "+d(F.zeugen)+"\n\n"+
+        "Ort, Datum: "+heute+"\nUnterschrift Fischereiaufseher: "+S.name+", Prüfernummer "+d(S.nr)+(e.signiert?" (handschriftlich im PDF)":"")+"\n"+LN+"\n";
     });
   }
   t += "\nMit freundlichen Grüßen\n"+S.name;
@@ -248,12 +301,16 @@ function jn(n,k,label,sub){ const id="f"+n+"-"+k, w=el("div"); w.append(el("labe
 function nummerieren(){ document.querySelectorAll(".vblock .bt").forEach((h,i)=>h.textContent="Person "+(i+1)); }
 function neuerBlock(){
   const n=++nB, b=el("div",{className:"vblock",style:"border-top:4px solid var(--gruen);margin-top:30px;padding-top:6px"});
-  b.append(el("h2",{className:"bt"}), titel("Festgestellte Verstöße"));
+  const vh=titel("Festgestellte Verstöße"); vh.className="vh"; b.append(el("h2",{className:"bt"}), vh);
   ARTEN.forEach((a,i)=>{
-    const lb=el("label",{className:"chk"}); const cb=el("input",{type:"checkbox",className:"art"}); cb.dataset.i=i;
-    lb.append(cb,el("span",{textContent:a.t+(a.p?" ("+a.p+")":"")})); b.append(lb);
-    (a.sub||[]).forEach(x=>{ const l2=el("label",{className:"chk",style:"margin-left:40px"}); const c2=el("input",{type:"checkbox",className:"sub"}); c2.dataset.i=i; c2.dataset.t=x; l2.append(c2,el("span",{textContent:x})); b.append(l2); });
-    if(a.zahl){ const w=el("div",{style:"margin-left:40px;display:flex;gap:10px"}); ["Erlaubt","Benutzt"].forEach(x=>{ const z=el("input",{type:"number",className:"zl",placeholder:x,min:0}); z.dataset.i=i; w.append(z); }); b.append(w); }
+    const lb=el("label",{className:"chk"}), cb=el("input",{type:"checkbox",className:"art"}); cb.dataset.i=i;
+    lb.append(cb,el("span",{textContent:a.t.replace("{a}","__").replace("{b}","__")+(a.p?" "+a.p:"")})); b.append(lb);
+    if(a.sub||a.zahl){
+      const sb=el("div",{className:"subbox",style:"display:none;margin-left:40px"});
+      (a.sub||[]).forEach((x,j)=>{ const l2=el("label",{className:"chk"}), c2=el("input",{type:"checkbox",className:"sub"}); c2.dataset.i=i; c2.dataset.j=j; l2.append(c2,el("span",{textContent:x})); sb.append(l2); });
+      if(a.zahl){ const w=el("div",{style:"display:flex;gap:10px"}); [["a","Erlaubte Anzahl"],["b","Benutzt wurden"]].forEach(([k2,ph])=>{ const z=el("input",{type:"number",className:"zl",placeholder:ph,min:0}); z.dataset.i=i; z.dataset.w=k2; w.append(z); }); sb.append(w); }
+      b.append(sb); cb.addEventListener("change",()=>{ sb.style.display=cb.checked?"block":"none"; });
+    }
   });
   const al=el("label",{className:"chk"}), ac=el("input",{type:"checkbox",id:"f"+n+"-andere"}); ac.dataset.k="andere";
   al.append(ac,el("span",{textContent:"Andere bzw. weitere Ordnungswidrigkeiten und/oder Erläuterungen zu den Verstößen"})); b.append(al);
@@ -274,27 +331,47 @@ const kd=(b,k)=>b.querySelector('[data-k="'+k+'"]');
 FORM.append(BLOCKS,
   el("button",{className:"zweit",textContent:"Weitere Person mit Verstoß hinzufügen",onclick:()=>{
     const f=document.querySelector(".vblock"), b=neuerBlock(); ["ort","datum","zeit"].forEach(k=>kd(b,k).value=kd(f,k).value); b.scrollIntoView();
-  }}),
-  titel("Deine Angaben (nur auf diesem Gerät gespeichert)"), feld("a","aa","Deine Anschrift"), feld("a","at","Dein Telefon","tel"));
-const SP=el("canvas",{width:600,height:200,style:"width:100%;height:auto;border:2px solid #777;border-radius:8px;touch-action:none;background:#fff"}), sc=SP.getContext("2d");
-let signiert=false, zeichnet=false, lx=0, ly=0;
-function sLeer(){ sc.fillStyle="#fff"; sc.fillRect(0,0,600,200); sc.strokeStyle="#000"; sc.lineWidth=3; sc.lineCap="round"; sc.lineJoin="round"; signiert=false; }
+  }}));
+/* Unterschrift: Vorschau im Formular, unterschrieben wird auf einem Querformat-Bildschirm */
+const SP=el("canvas",{width:600,height:200,style:"width:100%;height:auto;border:2px solid #777;border-radius:8px;background:#fff;cursor:pointer"}), sc=SP.getContext("2d");
+let signiert=false;
+function sLeer(){ sc.fillStyle="#fff"; sc.fillRect(0,0,600,200); signiert=false; }
 sLeer();
-const spPos=e=>{ const r=SP.getBoundingClientRect(); return [(e.clientX-r.left)*600/r.width,(e.clientY-r.top)*200/r.height]; };
-SP.addEventListener("pointerdown",e=>{ zeichnet=true; [lx,ly]=spPos(e); try{ SP.setPointerCapture(e.pointerId); }catch(x){} sc.beginPath(); sc.moveTo(lx,ly); sc.lineTo(lx+0.1,ly+0.1); sc.stroke(); signiert=true; e.preventDefault(); });
-SP.addEventListener("pointermove",e=>{ if(!zeichnet) return; const [x,y]=spPos(e); sc.beginPath(); sc.moveTo(lx,ly); sc.lineTo(x,y); sc.stroke(); lx=x; ly=y; e.preventDefault(); });
-["pointerup","pointercancel"].forEach(t=>SP.addEventListener(t,()=>{ zeichnet=false; }));
-FORM.append(titel("Unterschrift (freiwillig)"), el("p",{className:"klein",textContent:"Die Meldung steht vollständig im Mailtext. Mit deiner Unterschrift kannst du sie zusätzlich als PDF erstellen."}), SP,
+const ov=$("sigov"), cv=$("sigcv"), oc=cv.getContext("2d");
+let gezeichnet=false, zeichnet=false, lx=0, ly=0;
+function ovLeer(){ oc.fillStyle="#fff"; oc.fillRect(0,0,600,200); oc.strokeStyle="#000"; oc.lineWidth=3; oc.lineCap="round"; oc.lineJoin="round"; gezeichnet=false; }
+function sigLayout(){
+  ov.classList.toggle("rot", innerHeight>innerWidth);
+  const w=$("sigwrap"), bw=Math.min(w.clientWidth-4,(w.clientHeight-4)*3);
+  cv.style.width=bw+"px"; cv.style.height=(bw/3)+"px";
+}
+function sigOeffnen(){ ov.style.display="block"; document.body.style.overflow="hidden"; ovLeer(); sigLayout(); try{ if(screen.orientation&&screen.orientation.lock) screen.orientation.lock("landscape").catch(()=>{}); }catch(e){} }
+function sigSchliessen(){ ov.style.display="none"; document.body.style.overflow=""; try{ if(screen.orientation&&screen.orientation.unlock) screen.orientation.unlock(); }catch(e){} }
+window.addEventListener("resize",()=>{ if(ov.style.display==="block") sigLayout(); });
+const sigPos=e=>{
+  let x,y;
+  if(ov.classList.contains("rot")){ x=e.clientY-cv.offsetLeft; y=(innerWidth-e.clientX)-cv.offsetTop; }
+  else { const r=cv.getBoundingClientRect(); x=e.clientX-r.left; y=e.clientY-r.top; }
+  return [x*600/cv.offsetWidth, y*200/cv.offsetHeight];
+};
+cv.addEventListener("pointerdown",e=>{ zeichnet=true; [lx,ly]=sigPos(e); try{ cv.setPointerCapture(e.pointerId); }catch(x){} oc.beginPath(); oc.moveTo(lx,ly); oc.lineTo(lx+0.1,ly+0.1); oc.stroke(); gezeichnet=true; e.preventDefault(); });
+cv.addEventListener("pointermove",e=>{ if(!zeichnet) return; const [x,y]=sigPos(e); oc.beginPath(); oc.moveTo(lx,ly); oc.lineTo(x,y); oc.stroke(); lx=x; ly=y; e.preventDefault(); });
+["pointerup","pointercancel"].forEach(t=>cv.addEventListener(t,()=>{ zeichnet=false; }));
+$("sig-clear").onclick=ovLeer;
+$("sig-cancel").onclick=sigSchliessen;
+$("sig-ok").onclick=()=>{ if(gezeichnet){ sc.fillStyle="#fff"; sc.fillRect(0,0,600,200); sc.drawImage(cv,0,0); signiert=true; } sigSchliessen(); };
+SP.addEventListener("click",sigOeffnen);
+FORM.append(titel("Unterschrift (freiwillig)"), el("p",{className:"klein",textContent:"Tippe auf das Feld, um auf einem Querformat-Bildschirm zu unterschreiben."}), SP,
   el("button",{className:"zweit",textContent:"Unterschrift löschen",onclick:sLeer}));
 function vorbelegen(){
-  const p=S.profil||{}; ["aa","at"].forEach(k=>{ const t=$("fa-"+k); if(!t.value) t.value=p[k]||""; });
   const b=document.querySelector(".vblock"), n=new Date(), pad=x=>String(x).padStart(2,"0");
   if(!kd(b,"datum").value) kd(b,"datum").value=n.getFullYear()+"-"+pad(n.getMonth()+1)+"-"+pad(n.getDate());
   if(!kd(b,"zeit").value) kd(b,"zeit").value=pad(n.getHours())+":"+pad(n.getMinutes());
 }
 function formLeeren(){
   document.querySelectorAll(".vblock").forEach((b,i)=>{ if(i>0) b.remove(); });
-  FORM.querySelectorAll("input,textarea,select").forEach(x=>{ if(x.id.startsWith("fa-")) return; if(x.type==="checkbox") x.checked=false; else x.value=""; });
+  FORM.querySelectorAll("input,textarea,select").forEach(x=>{ if(x.type==="checkbox") x.checked=false; else x.value=""; });
+  document.querySelectorAll(".subbox").forEach(x=>{ x.style.display="none"; });
   nummerieren(); sLeer();
 }
 function zeigeInfo(){
@@ -303,7 +380,7 @@ function zeigeInfo(){
   b.style.display="block"; b.textContent="Los "+v+": "+streckeText(v);
 }
 $("s-los").onchange=zeigeInfo;
-$("ver").textContent="Version "+VERSION;
+$("ver").textContent="Private Entwicklung, ohne Gewähr · Version "+VERSION;
 const testModus = CONFIG.DEMO !== undefined ? CONFIG.DEMO : /example\.|TESTADRESSE/i.test(CONFIG.EMPFAENGER+" "+CONFIG.KOPIE);
 if(!testModus) $("demo").style.display="none";
 
@@ -322,23 +399,44 @@ setInterval(mahnung,60000);
 document.addEventListener("visibilitychange",()=>{ if(!document.hidden){ if(aufraeumen()) route(); mahnung(); } });
 function route(){
   aufraeumen();
-  $("s-name").parentElement.style.display=VONLINK?"none":"";
-  if(!S.ok||!S.nr){ $("c-name").value=S.name||""; $("c-nr").value=S.nr||""; $("c-namefeld").style.display=VONLINK?"none":""; $("c-nrfeld").style.display=NRLINK?"none":""; $("c-hallo").style.display=VONLINK?"block":"none"; $("c-hallo").textContent="Hallo "+(S.name||"")+"!"+(NRLINK?" Deine Prüfernummer: "+S.nr:""); return show("v-consent"); }
-  if(S.aktiv && S.aktiv.ende){ $("f-pdf").style.display=(S.aktiv.ende.verstoss&&S.aktiv.ende.sig)?"block":"none"; $("f-adr").textContent=CONFIG.EMPFAENGER; return show("v-fertig"); }
+  $("s-name").parentElement.style.display=(VONLINK&&NRLINK&&ADMLINK)?"none":"";
+  const komplett=S.ok&&S.nr&&S.profil&&S.profil.aa&&S.profil.at;
+  if(!komplett){
+    const p=S.profil||{};
+    $("c-name").value=S.name||""; $("c-nr").value=S.nr||""; $("c-aa").value=p.aa||""; $("c-at").value=p.at||"";
+    $("c-namefeld").style.display=VONLINK?"none":""; $("c-nrfeld").style.display=NRLINK?"none":""; $("c-adrfeld").style.display=ADMLINK?"none":"";
+    $("c-fehler").style.display=LINKFEHLER?"block":"none"; $("c-hallo").style.display=VONLINK?"block":"none";
+    $("c-hallo").textContent="Hallo "+(S.name||"")+"!"+(NRLINK?" Deine Prüfernummer: "+S.nr:"");
+    return show("v-consent");
+  }
+  if(S.aktiv && S.aktiv.ende){
+    const E=S.aktiv.ende, fb=$("f-bilder"); fb.innerHTML="";
+    if(E.verstoss) E.personen.forEach((P,i)=>{
+      const w=E.personen.length>1?" Person "+(i+1):"";
+      const b1=el("button",{className:"zweit",textContent:"Meldebogen"+w+" als Bild kopieren"}); b1.onclick=()=>bildKopieren(i);
+      const b2=el("button",{className:"zweit",textContent:"Meldebogen"+w+" als Bild speichern / teilen"}); b2.onclick=()=>bildExport(i);
+      fb.append(b1,b2);
+    });
+    $("f-pdf").style.display=E.verstoss?"block":"none"; $("f-adr").textContent=CONFIG.EMPFAENGER; return show("v-fertig");
+  }
   if(S.aktiv){ $("a-los").textContent="Los "+S.aktiv.los; $("a-strecke").textContent=streckeText(S.aktiv.los); $("a-zeit").textContent="seit "+fmt(S.aktiv.start); mahnung(); return show("v-aktiv"); }
   show("v-start");
 }
 $("c-go").onclick=()=>{
-  const n=$("c-name").value.trim();
-  if(!n){ alert("Bitte gib deinen Namen ein."); return; }
-  if(!$("c-ok").checked){ alert("Bitte setze den Haken bei „einverstanden“."); return; }
-  const nr=NRLINK?S.nr:$("c-nr").value.trim();
-  if(!nr){ alert("Bitte gib deine Prüfernummer ein. Sie wurde dir von der Stadt zugewiesen."); return; }
-  S.ok=true; S.name=n; S.nr=nr; save(S); route();
+  pflichtWeg($("v-consent"));
+  const bad=[];
+  if(!$("c-ok").checked) bad.push([$("c-ok").parentElement,"Pflichtangabe: Bitte setze hier den Haken, bevor du weitermachst."]);
+  const n=VONLINK?S.name:$("c-name").value.trim(); if(!n) bad.push([$("c-name"),"Pflichtangabe: Bitte gib deinen Namen ein."]);
+  const nr=NRLINK?S.nr:$("c-nr").value.trim(); if(!nr) bad.push([$("c-nr"),"Pflichtangabe: Bitte gib deine Prüfernummer ein. Sie wurde dir von der Stadt zugewiesen."]);
+  const aa=ADMLINK?S.profil.aa:$("c-aa").value.trim(), at=ADMLINK?S.profil.at:$("c-at").value.trim();
+  if(!aa) bad.push([$("c-aa"),"Pflichtangabe: Bitte gib deine Anschrift ein."]);
+  if(!at) bad.push([$("c-at"),"Pflichtangabe: Bitte gib deine Telefonnummer ein."]);
+  if(bad.length){ bad.forEach(([e,t])=>pflicht(e,t)); bad[0][0].scrollIntoView({block:"center",behavior:"smooth"}); return; }
+  S.ok=true; S.name=n; S.nr=nr; S.profil={aa:aa,at:at}; save(S); route();
 };
-$("s-name").onclick=e=>{ e.preventDefault(); S.ok=false; save(S); $("c-name").value=S.name||""; $("c-ok").checked=false; route(); };
+$("s-name").onclick=e=>{ e.preventDefault(); S.ok=false; save(S); $("c-ok").checked=false; route(); };
 $("s-go").onclick=()=>{
-  if(!$("s-los").value){ alert("Bitte wähle zuerst das Los."); return; }
+  pflichtWeg($("v-start")); if(!$("s-los").value){ pflicht($("s-los"),"Pflichtangabe: Bitte wähle zuerst das Los."); $("s-los").scrollIntoView({block:"center",behavior:"smooth"}); return; }
   S.aktiv={los:$("s-los").value,start:new Date().toISOString()}; save(S); route(); startMail();
 };
 $("a-nochmal").onclick=()=>startMail();
@@ -358,41 +456,71 @@ $("e-zurueck").onclick=()=>{ delete S.aktiv.endeZeit; save(S); route(); };
 $("e-go").onclick=()=>{
   const personen=[];
   document.querySelectorAll(".vblock").forEach(b=>{
-    const g=k=>kd(b,k).value.trim(), arten=[], chk={};
+    const g=k=>kd(b,k).value.trim(), sel={}, idx=[];
     b.querySelectorAll(".art").forEach(cb=>{
-      if(!cb.checked) return; const i=+cb.dataset.i, a=ARTEN[i]; let t=a.t+(a.p?" ("+a.p+")":"");
-      const sub=[...b.querySelectorAll(".sub")].filter(c=>c.dataset.i==i&&c.checked).map(c=>c.dataset.t);
-      if(sub.length) t+=": "+sub.join(", ");
-      const z=[...b.querySelectorAll(".zl")].filter(c=>c.dataset.i==i).map(c=>c.value.trim());
-      if(z.length&&(z[0]||z[1])) t+=" – erlaubt: "+(z[0]||"-")+", benutzt: "+(z[1]||"-");
-      arten.push(t); chk[i]=t;
+      if(!cb.checked) return; const i=+cb.dataset.i, a=ARTEN[i];
+      const s=(a.sub||[]).map((_,j)=>{ const c=[...b.querySelectorAll(".sub")].find(x=>x.dataset.i==i&&x.dataset.j==j); return !!(c&&c.checked); });
+      const z={}; b.querySelectorAll(".zl").forEach(x=>{ if(x.dataset.i==i) z[x.dataset.w]=x.value.trim(); });
+      sel[i]={s:s,a:z.a||"",b:z.b||""}; idx.push(i);
     });
     const F={}; ["person","geb","anschrift","adoc","ausweis","schein","ort","datum","zeit","zeugen","bem","koeder","koeder-t","fische","fische-t"].forEach(k=>F[k]=g(k));
-    personen.push({arten:arten,chk:chk,andere:kd(b,"andere").checked,polizei:kd(b,"polizei").checked,F:F});
+    personen.push({idx:idx,sel:sel,andere:kd(b,"andere").checked,polizei:kd(b,"polizei").checked,F:F});
   });
   if(verstoss){
-    for(let i=0;i<personen.length;i++){
-      if(!personen[i].arten.length && !personen[i].andere){ alert("Bitte wähle bei Person "+(i+1)+" mindestens einen Verstoß aus."); return; }
-      if(personen[i].andere && !personen[i].F.bem){ alert("Bitte beschreibe bei Person "+(i+1)+" kurz den anderen Verstoß."); return; }
-    }
+    pflichtWeg(FORM); const blocks=[...document.querySelectorAll(".vblock")], bad=[];
+    personen.forEach((P,i)=>{
+      if(!P.idx.length && !P.andere) bad.push([blocks[i].querySelector(".vh"),"Pflichtangabe: Bitte wähle mindestens einen Verstoß aus.",blocks[i]]);
+      if(P.andere && !P.F.bem) bad.push([kd(blocks[i],"bem"),"Pflichtangabe: Bitte beschreibe den anderen Verstoß kurz."]);
+    });
+    if(bad.length){ bad.forEach(([e,t,a])=>pflicht(e,t,a)); bad[0][0].scrollIntoView({block:"center",behavior:"smooth"}); return; }
   }
-  const adm={aa:$("fa-aa").value.trim(),at:$("fa-at").value.trim()};
-  S.profil=adm;
-  S.aktiv.ende={zeit:S.aktiv.endeZeit,app:$("e-app").checked,verstoss:verstoss,personen:verstoss?personen:[],adm:adm,sig:verstoss&&signiert?SP.toDataURL("image/jpeg",0.92):""};
+  S.aktiv.ende={zeit:S.aktiv.endeZeit,app:$("e-app").checked,verstoss:verstoss,personen:verstoss?personen:[],signiert:!!(verstoss&&signiert),sig:verstoss?SP.toDataURL("image/jpeg",0.92):""};
   save(S); route(); endMail();
 };
 /* PDF der Verstoßmeldung im Aufbau des Muster-Meldebogens (ohne Zusatzprogramme erzeugt) */
 const CP={"€":128,"‚":130,"„":132,"…":133,"‘":145,"’":146,"“":147,"”":148,"•":149,"–":150,"—":151};
+function hinweis(text,titel,link){
+  $("hinw-h").textContent=titel||"Hinweis"; $("hinw-t").textContent=text;
+  const a=$("hinw-a"); if(link){ a.href=link.href; a.download=link.name; a.textContent=link.label; a.style.display="block"; } else a.style.display="none";
+  $("hinw").style.display="flex";
+}
+$("hinw-ok").onclick=()=>{ $("hinw").style.display="none"; };
+/* Pflichtangaben: rot einkreisen und kurz erklären */
+function pflicht(elm,text,auf){
+  elm.classList.add("fehl");
+  let m=elm.nextElementSibling; if(!(m&&m.classList.contains("fmsg"))){ m=document.createElement("div"); m.className="fmsg"; elm.after(m); }
+  m.textContent=text||"Pflichtangabe: bitte ausfüllen.";
+  const ziel=auf||elm, weg=()=>{ elm.classList.remove("fehl"); m.remove(); ziel.removeEventListener("input",weg); ziel.removeEventListener("change",weg); };
+  ziel.addEventListener("input",weg); ziel.addEventListener("change",weg);
+}
+function pflichtWeg(root){ root.querySelectorAll(".fehl").forEach(e=>e.classList.remove("fehl")); root.querySelectorAll(".fmsg").forEach(m=>m.remove()); }
 function pe(t){ let o=""; for(const ch of String(t)){ let c=CP[ch]||ch.charCodeAt(0); if(c>255) c=63; if(c<32){ o+=" "; continue; } if(c>=128) o+="\\"+c.toString(8).padStart(3,"0"); else o+=("()\\".indexOf(ch)>=0?"\\":"")+ch; } return o; }
 const mc=document.createElement("canvas").getContext("2d");
 function wrap(t,fs,w,bold){ mc.font=(bold?"bold ":"")+fs+"px Helvetica,Arial,sans-serif"; const out=[]; String(t).split("\n").forEach(par=>{ let line=""; par.split(" ").forEach(wd=>{ const tst=line?line+" "+wd:wd; if(line&&mc.measureText(tst).width>w){ out.push(line); line=wd; } else line=tst; }); out.push(line); }); return out; }
-function meldebogen(P,idx,N){
-  const F=P.F, ad=S.aktiv.ende.adm||{}, heute=new Date().toLocaleDateString("de-DE");
-  let c="0.7 w\n", y=30;
-  const T=(x,t,fs,b,dy)=>{ c+="BT /"+(b?"F2":"F1")+" "+fs+" Tf "+x+" "+(842-y-(dy||0)).toFixed(1)+" Td ("+pe(t)+") Tj ET\n"; };
-  const R=(x,w,h)=>{ c+=x+" "+(842-y-h).toFixed(1)+" "+w+" "+h+" re S\n"; };
-  const L=(x1,x2,dy)=>{ const v=(842-y-dy).toFixed(1); c+=x1+" "+v+" m "+x2+" "+v+" l S\n"; };
-  const cb=(x,dy,on)=>{ const t=842-y-dy; c+=x+" "+(t-8).toFixed(1)+" 8 8 re S\n"; if(on) c+=x+" "+t.toFixed(1)+" m "+(x+8)+" "+(t-8).toFixed(1)+" l S "+(x+8)+" "+t.toFixed(1)+" m "+x+" "+(t-8).toFixed(1)+" l S\n"; };
+function pdfBackend(){
+  let c="0.7 w\n";
+  return { out:()=>c,
+    text:(x,y,t,fs,b)=>{ c+="BT /"+(b?"F2":"F1")+" "+fs+" Tf "+x+" "+(842-y).toFixed(1)+" Td ("+pe(t)+") Tj ET\n"; },
+    rect:(x,y,w,h)=>{ c+=x+" "+(842-y-h).toFixed(1)+" "+w+" "+h+" re S\n"; },
+    line:(x1,y1,x2,y2)=>{ c+=x1+" "+(842-y1).toFixed(1)+" m "+x2+" "+(842-y2).toFixed(1)+" l S\n"; },
+    sig:(x,y,w,h)=>{ c+="q "+w+" 0 0 "+h+" "+x+" "+(842-y-h).toFixed(1)+" cm /Im1 Do Q\n"; } };
+}
+function canvasBackend(img){
+  const k=2.5, cv2=document.createElement("canvas"); cv2.width=595*k; cv2.height=842*k;
+  const g=cv2.getContext("2d"); g.fillStyle="#fff"; g.fillRect(0,0,cv2.width,cv2.height); g.strokeStyle="#000"; g.fillStyle="#000"; g.lineWidth=0.7*k;
+  return { cv:cv2,
+    text:(x,y,t,fs,b)=>{ g.font=(b?"bold ":"")+(fs*k)+"px Helvetica,Arial,sans-serif"; g.fillText(t,x*k,y*k); },
+    rect:(x,y,w,h)=>g.strokeRect(x*k,y*k,w*k,h*k),
+    line:(x1,y1,x2,y2)=>{ g.beginPath(); g.moveTo(x1*k,y1*k); g.lineTo(x2*k,y2*k); g.stroke(); },
+    sig:(x,y,w,h)=>{ if(img) g.drawImage(img,x*k,y*k,w*k,h*k); } };
+}
+function meldebogen(P,idx,N,G){
+  const F=P.F, ad=S.profil||{}, heute=new Date(S.aktiv.ende.zeit).toLocaleDateString("de-DE");
+  let y=30;
+  const T=(x,t,fs,b,dy)=>G.text(x,y+(dy||0),t,fs,b);
+  const R=(x,w,h)=>G.rect(x,y,w,h);
+  const L=(x1,x2,dy)=>G.line(x1,y+dy,x2,y+dy);
+  const cb=(x,dy,on)=>{ const t=y+dy; G.rect(x,t,8,8); if(on){ G.line(x,t,x+8,t+8); G.line(x+8,t,x,t+8); } };
   const box=(x,w,h,label,val)=>{ R(x,w,h); T(x+4,label,6.5,false,8); wrap(val||"",9,w-8).slice(0,Math.max(1,Math.floor((h-11)/11))).forEach((l,i)=>T(x+4,l,9,false,19+i*11)); };
   const row=(h,cells)=>{ let x=40; cells.forEach(([w,l,v])=>{ box(x,w,h,l,v); x+=w; }); y+=h; };
   const dt=F.datum?new Date(F.datum+"T"+(F.zeit||"00:00")):null;
@@ -409,18 +537,25 @@ function meldebogen(P,idx,N){
   y+=8; T(40,"Tatzeit:",9,true,8); y+=11;
   row(26,[[170,"Wochentag",dt?dt.toLocaleDateString("de-DE",{weekday:"long"}):""],[170,"Datum",dt?dt.toLocaleDateString("de-DE"):""],[175,"Uhrzeit",F.zeit?F.zeit+" Uhr":""]]);
   y+=10; T(40,"Es wurden nachfolgend gekennzeichnete Verstöße festgestellt:",9,false,8); y+=14;
-  ARTEN.forEach((a,i)=>{ const on=!!P.chk[i], ls=wrap(on?P.chk[i]:a.t+(a.p?" "+a.p:""),8.5,470); cb(50,0,on); ls.forEach((l,k)=>T(66,l,8.5,false,7.5+k*10)); y+=Math.max(12,ls.length*10+2); });
+  ARTEN.forEach((a,i)=>{
+    const sel=P.sel[i], on=!!sel;
+    if(a.sub){
+      cb(50,0,on); T(66,a.t,8.5,false,7.5); y+=12; let x=82;
+      a.sub.forEach((s2,j)=>{ cb(x,0,on&&sel.s[j]); const tx=s2+(j<a.sub.length-1?",":""); T(x+12,tx,8.5,false,7.5); mc.font="8.5px Helvetica,Arial,sans-serif"; x+=12+mc.measureText(tx).width+10; });
+      T(x,a.p,8.5,false,7.5); y+=13; return;
+    }
+    const ls=wrap(artZeile(a,sel),8.5,470); cb(50,0,on); ls.forEach((l,k)=>T(66,l,8.5,false,7.5+k*10)); y+=Math.max(12,ls.length*10+2);
+  });
   y+=2; cb(50,4,!!P.andere); box(66,489,52,"Andere bzw. weitere Ordnungswidrigkeiten und/oder Erläuterungen zu den Verstößen",F.bem); y+=58;
   const jn=(titel,v,label,val)=>{ T(50,titel,9,false,10); cb(50,18,v==="Ja"); T(61,"Ja",9,false,26); cb(90,18,v==="Nein"); T(101,"Nein",9,false,26); box(200,355,42,label,val); y+=46; };
-  jn("Köder im Wasser (aktives Angeln)",F.koeder,"Wenn ja: Menge, Montage, Beköderung",F["koeder-t"]);
-  jn("Fische gefangen",F.fische,"Wenn ja: Menge, Art, Maße",F["fische-t"]);
+  jn("Köder im Wasser: (aktives Angeln)",F.koeder,"Wenn ja: Menge, Montage, Beköderung",F["koeder-t"]);
+  jn("Fische gefangen:",F.fische,"Wenn ja: Menge, Art, Maße",F["fische-t"]);
   T(50,"Zeugen:",9,false,10); wrap(F.zeugen||"",9,440).slice(0,2).forEach((l,i)=>T(95,l,9,false,10+i*11)); L(95,555,24); y+=32;
   L(40,200,58); T(42,heute,9,false,52); T(40,"Ort, Datum",7,false,68);
-  c+="q 156 0 0 52 335 "+(842-y-56).toFixed(1)+" cm /Im1 Do Q\n"; L(330,555,58); T(330,"Unterschrift Fischereiaufseher",7,false,68);
-  return c;
+  G.sig(335,y+4,156,52); L(330,555,58); T(330,"Unterschrift Fischereiaufseher",7,false,68);
 }
 function pdfBauen(){
-  const E=S.aktiv.ende, seiten=E.personen.map((P,i)=>meldebogen(P,i,E.personen.length));
+  const E=S.aktiv.ende, seiten=E.personen.map((P,i)=>{ const G=pdfBackend(); meldebogen(P,i,E.personen.length,G); return G.out(); });
   const jpg=Uint8Array.from(atob(E.sig.split(",")[1]),ch=>ch.charCodeAt(0));
   const enc=new TextEncoder(), parts=[], offs=[]; let len=0;
   const add=x=>{ const b=typeof x==="string"?enc.encode(x):x; parts.push(b); len+=b.length; };
@@ -440,20 +575,48 @@ function pdfBauen(){
   add(x+"trailer\n<< /Size "+n+" /Root 1 0 R >>\nstartxref\n"+xr+"\n%%EOF\n");
   return new Blob(parts,{type:"application/pdf"});
 }
+/* Meldebogen als Bild (PNG), per Knopfdruck in die Zwischenablage */
+function bogenBild(i){
+  const E=S.aktiv.ende, img=new Image();
+  return new Promise((res,rej)=>{ img.onload=()=>{ const G=canvasBackend(E.signiert?img:null); meldebogen(E.personen[i],i,E.personen.length,G); G.cv.toBlob(res,"image/png"); }; img.onerror=rej; img.src=E.sig; });
+}
+let bildBlob=null;
+function bildZeigen(blob,name){
+  bildBlob=blob; const u=URL.createObjectURL(blob); $("bildimg").src=u;
+  const a=$("bild-dl"); a.href=u; a.download=name||"Meldebogen.png"; $("bildov").style.display="block";
+}
+async function bildKopieren(i){
+  const bp=bogenBild(i);
+  try{
+    if(!(navigator.clipboard && window.ClipboardItem)) throw new Error("kein Zugriff");
+    await navigator.clipboard.write([new ClipboardItem({"image/png":bp})]);
+    hinweis("Der Meldebogen ist jetzt in der Zwischenablage. Öffne die Mail, tippe in den Text und wähle „Einsetzen“.","Bild kopiert ✓");
+  }catch(e){ bildZeigen(await bp); }
+}
+async function bildExport(i){
+  const blob=await bogenBild(i), E=S.aktiv.ende, name="Meldebogen_Los-"+S.aktiv.los+(E.personen.length>1?"_Person-"+(i+1):"")+"_"+(S.aktiv.start||"").slice(0,10)+".png", f=new File([blob],name,{type:"image/png"});
+  if(navigator.canShare && navigator.canShare({files:[f]})){ try{ await navigator.share({files:[f],title:"Meldebogen Los "+S.aktiv.los}); return; }catch(e){ if(e&&e.name==="AbortError") return; } }
+  bildZeigen(blob,name);
+}
+$("bild-zu").onclick=()=>{ $("bildov").style.display="none"; };
+$("bild-teilen").onclick=async()=>{
+  const f=new File([bildBlob],"Meldebogen.png",{type:"image/png"});
+  if(navigator.canShare && navigator.canShare({files:[f]})){ try{ await navigator.share({files:[f]}); }catch(e){} }
+  else hinweis("Das Teilen-Menü steht in dieser Ansicht nicht zur Verfügung. Halte das Bild gedrückt und wähle „Sichern“, oder öffne das Tool direkt in Safari oder Chrome.");
+};
 async function pdfTeilen(nurSpeichern){
   const blob=pdfBauen(), name="Verstossmeldung_Los-"+S.aktiv.los+"_"+(S.aktiv.start||"").slice(0,10)+".pdf", file=new File([blob],name,{type:"application/pdf"});
   if(!nurSpeichern && navigator.canShare && navigator.canShare({files:[file]})){
     try{ await navigator.share({files:[file],title:"Verstoßmeldung Los "+S.aktiv.los}); return; }catch(e){ if(e&&e.name==="AbortError") return; }
   }
-  const a=el("a",{href:URL.createObjectURL(blob),download:name}); document.body.append(a); a.click(); a.remove();
-  alert("Das PDF wurde gespeichert. Hänge es in deinem Mailprogramm über „Anhang hinzufügen“ an die Mail an.");
+  hinweis("Tippe auf den Knopf, um das PDF zu öffnen oder zu speichern. Danach hängst du es in deinem Mailprogramm über „Anhang hinzufügen“ an die Mail an.","PDF",{href:URL.createObjectURL(blob),name:name,label:"PDF öffnen / speichern"});
 }
 $("f-pdfbtn").onclick=()=>pdfTeilen(false);
 $("f-pdfsave").onclick=()=>pdfTeilen(true);
 $("f-nochmal").onclick=()=>endMail();
 $("f-kopie").onclick=()=>endMail(true);
 $("f-neu").onclick=()=>{ delete S.aktiv; save(S); formLeeren(); $("s-los").value=""; zeigeInfo(); route(); };
-route();
+linkLesen().then(route);
 if("serviceWorker" in navigator && /^https?:/.test(location.protocol)){ navigator.serviceWorker.register("sw.js").catch(()=>{}); }
 </script>
 </body>

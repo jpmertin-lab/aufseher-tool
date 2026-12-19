@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Links erzeugen – FG Mittlere Wupper</title>
+<title>Links erzeugen</title>
 <style>
 :root{--gruen:#7d9230;--hell:#f2f5e6;--rand:#c9d1ad}
 *{box-sizing:border-box}
@@ -11,7 +11,8 @@ body{margin:0;font:18px/1.5 "DM Sans","Helvetica Neue",Arial,sans-serif;color:#2
 header{padding:16px 20px;border-bottom:4px solid var(--gruen)}
 header h1{margin:0;font-size:1.1rem}
 main{max-width:720px;margin:0 auto;padding:20px}
-textarea{width:100%;min-height:180px;font:inherit;padding:12px;border:2px solid #777;border-radius:8px}
+textarea,input{width:100%;font:inherit;padding:12px;border:2px solid #777;border-radius:8px}
+textarea{min-height:180px}
 button{font:inherit;font-weight:700;padding:12px 16px;border:0;border-radius:8px;background:var(--gruen);color:#fff;cursor:pointer;margin:6px 6px 0 0}
 button.z{background:#fff;color:#222;border:2px solid #777}
 .zeile{background:var(--hell);border:2px solid var(--rand);border-radius:10px;padding:12px;margin:12px 0;word-break:break-all}
@@ -22,43 +23,55 @@ button.z{background:#fff;color:#222;border:2px solid #777}
 <body>
 <header><h1>Persönliche Links für die Fischereiaufseher</h1></header>
 <main>
-<p>Ein Aufseher pro Zeile: Name und Prüfernummer, getrennt durch ein Semikolon (z. B. „Max Mustermann; 12345“). Aus einer Excel-Tabelle kannst du zwei Spalten direkt einfügen.</p>
-<textarea id="namen" placeholder="Max Mustermann; 12345&#10;Erika Beispiel; 23456"></textarea>
+<p>Ein Aufseher pro Zeile, getrennt durch Semikolon:<br><b>Name; Prüfernummer; Anschrift; Telefon</b><br>Beispiel: <i>Max Mustermann; 12345; Musterweg 1, 42103 Wuppertal; 0202 123456</i><br>Aus einer Excel-Tabelle mit vier Spalten kannst du direkt einfügen. Anschrift und Telefon dürfen fehlen, dann fragt das Tool beim ersten Start danach.</p>
+<textarea id="namen" placeholder="Max Mustermann; 12345; Musterweg 1, 42103 Wuppertal; 0202 123456"></textarea>
 <p class="klein" style="margin-top:16px">Adresse der Kontroll-Seite (nur nötig, wenn diese Seite nicht direkt bei GitHub geöffnet ist):</p>
-<input type="text" id="adresse" placeholder="https://…/index.html" style="width:100%;font:inherit;padding:12px;border:2px solid #777;border-radius:8px">
+<input type="text" id="adresse" placeholder="https://…/index.html">
 <button id="go">Links erzeugen</button>
 <div id="out"></div>
-<p class="klein">Diese Seite muss im selben Ordner liegen wie index.html. Die Links führen zur Kontroll-Seite und tragen den Namen schon in sich.</p>
+<p class="klein">Die Links sind verschlüsselt: Name, Nummer und Anschrift sind darin nicht lesbar. Diese Seite muss im selben Ordner liegen wie index.html.</p>
 </main>
 <script>
+/* muss mit LINK_GEHEIMNIS in index.html übereinstimmen */
+const LINK_GEHEIMNIS = "94c03fee9e2ce1914325fa19";
 const $ = id => document.getElementById(id);
+const b64u = b => btoa(String.fromCharCode(...new Uint8Array(b))).replace(/\+/g,"-").replace(/\//g,"_").replace(/=+$/,"");
+async function verschluesseln(obj){
+  const h = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(LINK_GEHEIMNIS));
+  const key = await crypto.subtle.importKey("raw", h, "AES-GCM", false, ["encrypt"]);
+  const iv = crypto.getRandomValues(new Uint8Array(12));
+  const ct = new Uint8Array(await crypto.subtle.encrypt({name:"AES-GCM", iv}, key, new TextEncoder().encode(JSON.stringify(obj))));
+  const all = new Uint8Array(iv.length + ct.length); all.set(iv); all.set(ct, iv.length);
+  return b64u(all);
+}
 function kopiere(t, knopf){
   const ok = () => { const alt = knopf.textContent; knopf.textContent = "Kopiert ✓"; setTimeout(()=>knopf.textContent = alt, 1500); };
   const fb = () => { const a=document.createElement("textarea"); a.value=t; document.body.appendChild(a); a.select(); try{ document.execCommand("copy"); ok(); }catch(e){ prompt("Bitte selbst kopieren:", t); } a.remove(); };
   if(navigator.clipboard && navigator.clipboard.writeText){ navigator.clipboard.writeText(t).then(ok, fb); } else { fb(); }
 }
-$("go").onclick = () => {
+$("go").onclick = async () => {
+  const out = $("out"); out.innerHTML = "";
+  if(!(window.crypto && crypto.subtle)){ out.textContent = "Die Verschlüsselung geht nur, wenn diese Seite über https geöffnet wird (z. B. direkt bei GitHub)."; return; }
   let base = "";
   try{
     const f = $("adresse").value.trim();
     if(f){ base = /\.html?$/i.test(f) ? f : f.replace(/\/+$/,"") + "/index.html"; new URL(base); }
     else if(/^https?:/.test(location.protocol)){ base = new URL("index.html", location.href).href; }
   }catch(e){ base = ""; }
-  if(!base){ $("out").textContent = "Bitte trage oben die Internetadresse deiner Kontroll-Seite ein (die Adresse von index.html bei GitHub)."; return; }
-  const namen = $("namen").value.split("\n").map(z=>z.trim()).filter(Boolean).map(z=>{ const t=z.split(/[;\t]/).map(x=>x.trim()); return {n:t[0], nr:t[1]||""}; });
-  const out = $("out"); out.innerHTML = "";
-  namen.forEach(({n, nr}) => {
-    const link = base + "?name=" + encodeURIComponent(n) + (nr ? "&nr=" + encodeURIComponent(nr) : "");
+  if(!base){ out.textContent = "Bitte trage oben die Internetadresse deiner Kontroll-Seite ein (die Adresse von index.html bei GitHub)."; return; }
+  const zeilen = $("namen").value.split("\n").map(z=>z.trim()).filter(Boolean).map(z=>{ const t=z.split(/[;\t]/).map(x=>x.trim()); return {n:t[0], nr:t[1]||"", aa:t[2]||"", at:t[3]||""}; });
+  if(!zeilen.length){ out.textContent = "Bitte zuerst Namen eintragen."; return; }
+  for(const {n, nr, aa, at} of zeilen){
+    const link = base + "?k=" + await verschluesseln({n, nr, aa, at});
     const z = document.createElement("div"); z.className = "zeile";
-    const b = document.createElement("b"); b.textContent = n + (nr ? " – Prüfernummer " + nr : " – ohne Prüfernummer (wird beim ersten Start abgefragt)");
+    const b = document.createElement("b"); b.textContent = n + (nr ? " – Prüfernummer " + nr : " – ohne Prüfernummer (wird beim ersten Start abgefragt)") + (aa && at ? " – mit Anschrift und Telefon" : "");
     const l = document.createElement("span"); l.textContent = link;
     const k = document.createElement("button"); k.textContent = "Link kopieren"; k.onclick = () => kopiere(link, k);
     const w = document.createElement("button"); w.className = "z"; w.textContent = "Per WhatsApp senden";
-    w.onclick = () => window.open("https://wa.me/?text=" + encodeURIComponent("Hallo " + n + ", hier ist dein persönlicher Link für die Kontrollmeldung der FG Mittlere Wupper: " + link), "_blank");
+    w.onclick = () => window.open("https://wa.me/?text=" + encodeURIComponent("Hallo " + n + ", hier ist dein persönlicher Link für die Kontrollmeldung: " + link), "_blank");
     z.append(b, l, document.createElement("br"), k, w);
     out.appendChild(z);
-  });
-  if(!namen.length) out.textContent = "Bitte zuerst Namen eintragen.";
+  }
 };
 </script>
 </body>
