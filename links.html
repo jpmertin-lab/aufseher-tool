@@ -23,10 +23,11 @@ button.z{background:#fff;color:#222;border:2px solid #777}
 <body>
 <header><h1>Persönliche Links für die Fischereiaufseher</h1></header>
 <main>
-<p>Ein Aufseher pro Zeile, getrennt durch Semikolon:<br><b>Name; Prüfernummer; Anschrift; Telefon</b><br>Beispiel: <i>Max Mustermann; 12345; Musterweg 1, 42103 Wuppertal; 0202 123456</i><br>Aus einer Excel-Tabelle mit vier Spalten kannst du direkt einfügen. Anschrift und Telefon dürfen fehlen, dann fragt das Tool beim ersten Start danach.</p>
+<p>Ein Aufseher pro Zeile, getrennt durch Semikolon:<br><b>Name; Prüfernummer; Anschrift; Telefon</b><br>Beispiel: <i>Max Mustermann; 12345; Musterweg 1, 42103 Wuppertal; 0202 123456</i><br>Aus einer Excel-Tabelle kannst du direkt einfügen. Anschrift und Telefon dürfen fehlen, dann fragt das Tool beim ersten Start einmal danach.</p>
 <textarea id="namen" placeholder="Max Mustermann; 12345; Musterweg 1, 42103 Wuppertal; 0202 123456"></textarea>
 <p class="klein" style="margin-top:16px">Adresse der Kontroll-Seite (nur nötig, wenn diese Seite nicht direkt bei GitHub geöffnet ist):</p>
 <input type="text" id="adresse" placeholder="https://…/index.html">
+<label style="display:flex;gap:10px;align-items:flex-start;margin-top:14px"><input type="checkbox" id="mitadr" checked style="width:26px;height:26px;flex:none"> <span>Anschrift und Telefon (3. und 4. Spalte) in den Link aufnehmen, dann müssen die Aufseher sie nicht selbst eintippen. Ohne Haken wird der Link kürzer (etwa 90 statt 140 Zeichen) und das Tool fragt beim ersten Start danach.</span></label>
 <button id="go">Links erzeugen</button>
 <div id="out"></div>
 <p class="klein">Die Links sind verschlüsselt: Name, Nummer und Anschrift sind darin nicht lesbar. Diese Seite muss im selben Ordner liegen wie index.html.</p>
@@ -36,12 +37,13 @@ button.z{background:#fff;color:#222;border:2px solid #777}
 const LINK_GEHEIMNIS = "94c03fee9e2ce1914325fa19";
 const $ = id => document.getElementById(id);
 const b64u = b => btoa(String.fromCharCode(...new Uint8Array(b))).replace(/\+/g,"-").replace(/\//g,"_").replace(/=+$/,"");
-async function verschluesseln(obj){
+async function verschluesseln(felder){
+  while(felder.length && !felder[felder.length-1]) felder.pop();
   const h = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(LINK_GEHEIMNIS));
   const key = await crypto.subtle.importKey("raw", h, "AES-GCM", false, ["encrypt"]);
-  const iv = crypto.getRandomValues(new Uint8Array(12));
-  const ct = new Uint8Array(await crypto.subtle.encrypt({name:"AES-GCM", iv}, key, new TextEncoder().encode(JSON.stringify(obj))));
-  const all = new Uint8Array(iv.length + ct.length); all.set(iv); all.set(ct, iv.length);
+  const iv = new Uint8Array(12); crypto.getRandomValues(iv.subarray(0,4));
+  const ct = new Uint8Array(await crypto.subtle.encrypt({name:"AES-GCM", iv:iv, tagLength:64}, key, new TextEncoder().encode(felder.join("\t"))));
+  const all = new Uint8Array(4 + ct.length); all.set(iv.subarray(0,4)); all.set(ct, 4);
   return b64u(all);
 }
 function kopiere(t, knopf){
@@ -62,9 +64,10 @@ $("go").onclick = async () => {
   const zeilen = $("namen").value.split("\n").map(z=>z.trim()).filter(Boolean).map(z=>{ const t=z.split(/[;\t]/).map(x=>x.trim()); return {n:t[0], nr:t[1]||"", aa:t[2]||"", at:t[3]||""}; });
   if(!zeilen.length){ out.textContent = "Bitte zuerst Namen eintragen."; return; }
   for(const {n, nr, aa, at} of zeilen){
-    const link = base + "?k=" + await verschluesseln({n, nr, aa, at});
+    const kurz = base.replace(/index\.html?$/i, "");
+    const link = kurz + "?l=" + await verschluesseln($("mitadr").checked ? [n, nr, aa, at] : [n, nr]);
     const z = document.createElement("div"); z.className = "zeile";
-    const b = document.createElement("b"); b.textContent = n + (nr ? " – Prüfernummer " + nr : " – ohne Prüfernummer (wird beim ersten Start abgefragt)") + (aa && at ? " – mit Anschrift und Telefon" : "");
+    const b = document.createElement("b"); b.textContent = n + (nr ? " – Prüfernummer " + nr : " – ohne Prüfernummer (wird beim ersten Start abgefragt)") + ($("mitadr").checked && aa && at ? " – mit Anschrift und Telefon" : "");
     const l = document.createElement("span"); l.textContent = link;
     const k = document.createElement("button"); k.textContent = "Link kopieren"; k.onclick = () => kopiere(link, k);
     const w = document.createElement("button"); w.className = "z"; w.textContent = "Per WhatsApp senden";
